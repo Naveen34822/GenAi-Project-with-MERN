@@ -1,0 +1,100 @@
+name: CI
+
+# Run on pushes to main and on all pull requests
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+# Note: Backend tests use Jest, and Frontend tests use Vitest.
+jobs:
+  backend:
+    name: Backend (Jest)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Backend
+    env:
+      # Dummy values only — never use real secrets or .env files in CI.
+      # RAZORPAY_* are required when razorpay.service.js loads.
+      # RESEND_API_KEY prevents email.service.js from calling Ethereal's live API on import.
+      JWT_SECRET: dummy_jwt_secret
+      GOOGLE_CLIENT_ID: dummy_google_client_id
+      GOOGLE_CLIENT_SECRET: dummy_google_client_secret
+      GOOGLE_GENAI_API_KEY: dummy_gemini_api_key
+      RAZORPAY_KEY_ID: rzp_test_dummy
+      RAZORPAY_KEY_SECRET: dummy_razorpay_secret
+      RAZORPAY_WEBHOOK_SECRET: dummy_webhook_secret
+      RESEND_API_KEY: re_dummy_api_key
+      FRONTEND_URL: http://localhost:5173
+    steps:
+      # Check out the repository source code
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # Set up Node.js 20 with npm caching using Backend's lockfile
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: Backend/package-lock.json
+
+      # Install exact backend dependencies from package-lock.json
+      - name: Install dependencies
+        run: npm ci
+
+      # Run backend Jest unit/integration tests
+      - name: Run Jest tests
+        run: npm test
+
+  frontend:
+    name: Frontend (Vitest + build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Frontend
+    steps:
+      # Check out the repository source code
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # Set up Node.js 20 with npm caching using Frontend's lockfile
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: Frontend/package-lock.json
+
+      # Install exact frontend dependencies from package-lock.json
+      - name: Install dependencies
+        run: npm ci
+
+      # Run frontend Vitest tests in non-watch mode (lint is intentionally omitted for now)
+      - name: Run Vitest tests
+        run: npm test -- --run
+
+      # Verify the production Vite bundle builds cleanly
+      - name: Build production bundle
+        run: npm run build
+
+  docker:
+    name: Docker Compose Build
+    runs-on: ubuntu-latest
+    steps:
+      # Check out the repository source code
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # Create runner-only .env files from placeholder .env.example templates so docker-compose.yml env_file checks pass
+      # Both .dockerignore files exclude .env, so nothing is copied into the built images
+      - name: Create placeholder .env files from .env.example
+        run: |
+          cp Backend/.env.example Backend/.env
+          cp Frontend/.env.example Frontend/.env
+
+      # Verify all three Docker Compose services (mongodb, backend, frontend) build
+      - name: Build Docker Compose services
+        run: docker compose build

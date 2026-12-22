@@ -1,5 +1,7 @@
 # Hirelens — AI Interview Preparation Platform 🚀
 
+[![CI](https://github.com/Naveen34822/GenAi-Project-with-MERN/actions/workflows/ci.yml/badge.svg)](https://github.com/Naveen34822/GenAi-Project-with-MERN/actions/workflows/ci.yml)
+
 A modern, full-stack MERN application designed to help candidates prepare for technical and behavioral interviews. The platform leverages the **Google Gemini API** and **Web Speech API** to provide real-time voice and video mock interviews, complete with detailed ATS resume parsing, actionable feedback scorecards, and a **Razorpay-powered freemium monetization system**.
 
 > **Live Demo**: [hirelens.vercel.app](https://gen-ai-project-with-mern.vercel.app) · **Backend API**: Hosted on Render
